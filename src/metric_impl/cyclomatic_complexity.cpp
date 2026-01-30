@@ -54,10 +54,14 @@ MetricResult::ValueType CyclomaticComplexityMetric::CalculateImpl(const function
         return count;
     };
 
+    namespace rv = std::ranges::views;
+
     int complexity = 1;
-    for (const auto &node : complexity_nodes) {
-        complexity += count_occurrences(node);
-    }
+    auto counts = complexity_nodes | rv::transform(count_occurrences);
+
+    std::ranges::for_each(counts, [&complexity](int count) {
+        complexity += count;
+    });
 
     return complexity;
 }
