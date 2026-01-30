@@ -31,7 +31,14 @@ namespace analyzer::metric_accumulator {
  * - Вызывается метод `Accumulate(metric_result)`, который обновляет внутреннее состояние аккумулятора.
  */
 void MetricsAccumulator::AccumulateNextFunctionResults(const std::vector<metric::MetricResult> &metric_results) const {
-    // здесь ваш код
+    auto accumulate_result = [this](const metric::MetricResult &result) {
+        auto it = accumulators.find(result.metric_name);
+        if (it != accumulators.end()) {
+            it->second->Accumulate(result);
+        }
+    };
+
+    std::ranges::for_each(metric_results, accumulate_result);
 }
 /**
  * @brief Сбрасывает состояние всех аккумуляторов.
@@ -41,7 +48,9 @@ void MetricsAccumulator::AccumulateNextFunctionResults(const std::vector<metric:
  * который обнуляет накопленные значения (сумму, счётчик и т.д.).
  */
 void MetricsAccumulator::ResetAccumulators() {
-    // здесь ваш код
+    auto reset_accumulator = [](auto &pair) { pair.second->Reset(); };
+
+    std::ranges::for_each(accumulators, reset_accumulator);
 }
 
 }  // namespace analyzer::metric_accumulator

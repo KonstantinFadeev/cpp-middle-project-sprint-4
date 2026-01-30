@@ -41,9 +41,16 @@ struct MetricsAccumulator {
     }
     template <typename Accumulator>
     const Accumulator &GetFinalizedAccumulator(const std::string &metric_name) const {
-        auto metric_accululator = accumulators.at(metric_name);
-        metric_accululator->Finalize();
-        return dynamic_cast<const Accumulator&>(*metric_accululator);
+        auto it = accumulators.find(metric_name);
+        if (it == accumulators.end()) {
+            throw std::runtime_error("Accumulator for metric '" + metric_name + "' not found");
+        }
+        it->second->Finalize();
+        try {
+            return dynamic_cast<const Accumulator&>(*it->second);
+        } catch (const std::bad_cast&) {
+            throw std::runtime_error("Invalid accumulator type cast for metric '" + metric_name + "'");
+        }
     }
     void AccumulateNextFunctionResults(const std::vector<metric::MetricResult> &metric_results) const;
 
