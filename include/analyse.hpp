@@ -40,9 +40,27 @@ namespace rs = std::ranges;
  */
 auto AnalyseFunctions(const std::vector<std::string> &files,
                       const analyzer::metric::MetricExtractor &metric_extractor) {
-    // здесь ваш код
     using AnalysisResult = std::vector<std::pair<function::Function, metric::MetricResults>>;
-    return AnalysisResult{};
+
+    auto create_file = [](const std::string &filename) { return file::File(filename); };
+
+    auto extract_functions = [](const file::File &f) {
+        function::FunctionExtractor extractor;
+        return extractor.Get(f);
+    };
+
+    auto compute_metrics = [&metric_extractor](const function::Function &func) {
+        return std::make_pair(func, metric_extractor.Get(func));
+    };
+
+    auto files_view = files | rv::transform(create_file);
+    auto functions_view = files_view | rv::transform(extract_functions) | rv::join;
+    auto results_view = functions_view | rv::transform(compute_metrics);
+
+    AnalysisResult result;
+    rs::for_each(results_view, [&result](auto &&elem) { result.push_back(std::forward<decltype(elem)>(elem)); });
+
+    return result;
 }
 
 /**
@@ -64,9 +82,28 @@ auto AnalyseFunctions(const std::vector<std::string> &files,
  * действительно исчезают из результата.
  */
 auto SplitByClasses(const auto &analysis) {
-    // здесь ваш код
     using AnalysisResult = std::remove_cvref_t<decltype(analysis)>;
-    return std::vector<AnalysisResult>{};
+
+    auto is_method = [](const auto &elem) { return elem.first.class_name.has_value(); };
+
+    auto same_class = [](const auto &a, const auto &b) { return a.first.class_name == b.first.class_name; };
+
+    auto methods_view = analysis | rv::filter(is_method);
+    auto grouped_view = methods_view | rv::chunk_by(same_class);
+
+    auto to_vector = [](auto &&chunk) {
+        AnalysisResult result;
+        rs::for_each(chunk, [&result](auto &&elem) { result.push_back(std::forward<decltype(elem)>(elem)); });
+        return result;
+    };
+
+    auto result_view = grouped_view | rv::transform(to_vector);
+
+    std::vector<AnalysisResult> final_result;
+    rs::for_each(result_view,
+                 [&final_result](auto &&elem) { final_result.push_back(std::forward<decltype(elem)>(elem)); });
+
+    return final_result;
 }
 
 /**
@@ -78,9 +115,25 @@ auto SplitByClasses(const auto &analysis) {
  * - Использует `chunk_by`, поэтому **порядок функций в `analysis` должен быть по файлам**.
  */
 auto SplitByFiles(const auto &analysis) {
-    // здесь ваш код
     using AnalysisResult = std::remove_cvref_t<decltype(analysis)>;
-    return std::vector<AnalysisResult>{};
+
+    auto same_file = [](const auto &a, const auto &b) { return a.first.filename == b.first.filename; };
+
+    auto grouped_view = analysis | rv::chunk_by(same_file);
+
+    auto to_vector = [](auto &&chunk) {
+        AnalysisResult result;
+        rs::for_each(chunk, [&result](auto &&elem) { result.push_back(std::forward<decltype(elem)>(elem)); });
+        return result;
+    };
+
+    auto result_view = grouped_view | rv::transform(to_vector);
+
+    std::vector<AnalysisResult> final_result;
+    rs::for_each(result_view,
+                 [&final_result](auto &&elem) { final_result.push_back(std::forward<decltype(elem)>(elem)); });
+
+    return final_result;
 }
 
 /**
@@ -91,11 +144,12 @@ auto SplitByFiles(const auto &analysis) {
  *   (то есть по каждой функции и её метрикам).
  * - Передаёт результаты метрик (`elem.second`) в аккумулятор через `AccumulateNextFunctionResults`.
  */
-void AccumulateFunctionAnalysis(const auto &analysis,
-                                const analyzer::metric_accumulator::MetricsAccumulator &accumulator) {
-    // здесь ваш код
-    (void)analysis;
-    (void)accumulator;
+void AccumulateFunctionAnalysis(const auto &analysis, analyzer::metric_accumulator::MetricsAccumulator &accumulator) {
+    auto accumulate_metrics = [&accumulator](const auto &elem) {
+        accumulator.AccumulateNextFunctionResults(elem.second);
+    };
+
+    rs::for_each(analysis, accumulate_metrics);
 }
 
 }  // namespace analyzer
