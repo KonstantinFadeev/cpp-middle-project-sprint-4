@@ -1,4 +1,5 @@
 #include "metric_impl/code_lines_count.hpp"
+#include "utils.hpp"
 
 #include <unistd.h>
 

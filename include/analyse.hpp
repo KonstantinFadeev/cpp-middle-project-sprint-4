@@ -41,10 +41,12 @@ namespace rs = std::ranges;
 auto AnalyseFunctions(const std::vector<std::string> &files,
                       const analyzer::metric::MetricExtractor &metric_extractor) {
     // здесь ваш код
+    using AnalysisResult = std::vector<std::pair<function::Function, metric::MetricResults>>;
+    return AnalysisResult{};
 }
 
 /**
- * 
+ *
  * @brief Группирует результаты анализа по классам.
  *
  * Эта функция:
@@ -63,6 +65,8 @@ auto AnalyseFunctions(const std::vector<std::string> &files,
  */
 auto SplitByClasses(const auto &analysis) {
     // здесь ваш код
+    using AnalysisResult = std::remove_cvref_t<decltype(analysis)>;
+    return std::vector<AnalysisResult>{};
 }
 
 /**
@@ -75,6 +79,8 @@ auto SplitByClasses(const auto &analysis) {
  */
 auto SplitByFiles(const auto &analysis) {
     // здесь ваш код
+    using AnalysisResult = std::remove_cvref_t<decltype(analysis)>;
+    return std::vector<AnalysisResult>{};
 }
 
 /**
@@ -88,6 +94,8 @@ auto SplitByFiles(const auto &analysis) {
 void AccumulateFunctionAnalysis(const auto &analysis,
                                 const analyzer::metric_accumulator::MetricsAccumulator &accumulator) {
     // здесь ваш код
+    (void)analysis;
+    (void)accumulator;
 }
 
 }  // namespace analyzer
